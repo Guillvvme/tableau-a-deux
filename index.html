@@ -93,6 +93,8 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
   </ol>
   <p style="font-size:14px;color:var(--mute)">Le widget se met à jour quand iOS le décide, souvent toutes les 5 à 15 minutes. Touche-le pour ouvrir le tableau en direct.</p>
   <button class="big prim" id="copyW">Copier le script</button>
+  <p style="font-size:14px;color:var(--mute);margin:12px 0 6px">Si la copie ne marche pas : touche le texte ci-dessous, puis appui long → <b>Tout sélectionner</b> → <b>Copier</b>.</p>
+  <textarea id="wText" readonly rows="6" spellcheck="false" style="width:100%;font:16px/1.35 ui-monospace,Menlo,monospace;border-radius:12px;border:1px solid var(--frame);padding:10px;background:var(--bg);color:var(--ink);-webkit-user-select:text;user-select:text">Chargement du script…</textarea>
   <div style="height:10px"></div>
   <button class="big ghost" id="copyL">Copier le lien du tableau (pour l'autre personne)</button>
   <div style="height:10px"></div>
@@ -278,17 +280,32 @@ let ft;function flash(m){const s=$('status');s.textContent=m;s.classList.add('sh
 
 // ---------- widget ----------
 let script='';
-fetch('widget.js').then(r=>r.text()).then(t=>{
+const box=$('wText');
+fetch('widget.js',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{
   const page=location.href;
   script=t.replace('const DB_URL = "A_REMPLIR"','const DB_URL = '+JSON.stringify(window.FB_CONFIG.databaseURL.replace(/\/$/,'')))
           .replace('const CODE = "A_REMPLIR"','const CODE = '+JSON.stringify(code))
           .replace('const PAGE = "A_REMPLIR"','const PAGE = '+JSON.stringify(page));
-}).catch(()=>{});
-async function copy(txt,ok){try{await navigator.clipboard.writeText(txt);flash(ok)}catch(e){flash('Copie impossible')}}
+  box.value=script;
+}).catch(()=>{box.value='Le script n’a pas pu être chargé. Recharge la page et réessaie.'});
+// Copie : presse-papiers moderne, sinon sélection + execCommand, sinon le texte reste sélectionné pour une copie à la main.
+function legacyCopy(el){
+  el.removeAttribute('readonly');el.focus();el.select();el.setSelectionRange(0,el.value.length);
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  el.setAttribute('readonly','');return ok;
+}
+async function copy(txt,btn,label,el){
+  let ok=false;
+  try{await navigator.clipboard.writeText(txt);ok=true}catch(e){}
+  if(!ok&&el)ok=legacyCopy(el);
+  btn.textContent=ok?'Copié ✓ — colle-le dans Scriptable':'Copie auto impossible : sélectionne le texte ci-dessous';
+  setTimeout(()=>btn.textContent=label,3500);
+}
 $('wBtn').onclick=()=>$('mWidget').classList.add('open');
 $('wClose').onclick=()=>$('mWidget').classList.remove('open');
-$('copyW').onclick=()=>script?copy(script,'Script copié : colle-le dans Scriptable'):flash('Script pas encore chargé');
-$('copyL').onclick=()=>copy(location.href,'Lien copié');
+$('copyW').onclick=()=>script?copy(script,$('copyW'),'Copier le script',box):($('copyW').textContent='Script pas encore chargé');
+$('copyL').onclick=()=>copy(location.href,$('copyL'),'Copier le lien du tableau (pour l’autre personne)',null);
+box.onfocus=()=>box.select();
 </script>
 </body>
 </html>
