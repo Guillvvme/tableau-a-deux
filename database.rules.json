@@ -1,0 +1,27 @@
+{
+  "rules": {
+    "boards": {
+      "$code": {
+        ".read": "$code.length >= 20 && $code.length <= 40",
+        ".write": "$code.length >= 20 && $code.length <= 40",
+        "strokes": {
+          "$id": {
+            ".validate": "newData.hasChildren(['p', 't']) && newData.child('p').isString() && newData.child('p').val().length < 40000 && newData.child('t').isNumber()"
+          }
+        },
+        "live": {
+          "$dev": {
+            ".validate": "newData.hasChildren(['id', 'p']) && newData.child('p').isString() && newData.child('p').val().length < 40000"
+          }
+        },
+        "presence": {
+          "$dev": { ".validate": "newData.isBoolean() || newData.isNumber()" }
+        },
+        "image": {
+          ".validate": "newData.hasChildren(['d', 't']) && newData.child('d').isString() && newData.child('d').val().length < 500000"
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}
